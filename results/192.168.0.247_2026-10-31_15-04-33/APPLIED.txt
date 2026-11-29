@@ -1,0 +1,5 @@
+APPLIED: 600 MHz @ 1250 mV
+Source : MOST EFFICIENT (lowest J/TH)
+1.22 TH/s, 23 W, 19.0 J/TH
+Errors : 1.75 %
+Chosen : automatic (most efficient with no errors)

@@ -1,0 +1,37 @@
+{
+  "chip": "BM1370",
+  "allowed_boards": ["601", "602"],
+  "allowed_asics": ["BM1370"],
+
+  "start_freq": 400,
+  "end_freq": 1000,
+  "start_voltage": 1000,
+  "end_voltage": 1400,
+
+  "adaptive": true,
+  "coarse_freq_step": 50,
+  "coarse_volt_step": 50,
+  "refine_span_mhz": 30,
+  "refine_span_mv": 30,
+  "refine_freq_step": 10,
+  "refine_volt_step": 10,
+
+  "settle_time_seconds": 150,
+  "measure_time_seconds": 300,
+  "samples_per_point": 6,
+
+  "max_asic_temp_c": 75,
+  "max_vr_temp_c": 87,
+  "max_error_pct": 2.0,
+
+  "do_restart_after_sweep": true,
+  "auto_apply_best": true,
+  "ask_before_apply": true,
+  "restore_original": false,
+  "save_csv": true,
+
+  "web_ui": true,
+  "web_port": 8080,
+  "hide_console": true,
+  "miner_log_poll_seconds": 3
+}

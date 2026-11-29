@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sweetspot">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="refresh" content="5">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png">
+<title>Bitaxe Sweetspot Live</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;
+   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:#0a0a0a;color:#f5f5f5;padding:32px}
+header{display:flex;justify-content:space-between;align-items:flex-start;
+        gap:20px;margin-bottom:24px;flex-wrap:wrap}
+h1{font-size:28px;font-weight:600}
+h2{font-size:18px;font-weight:600;margin:30px 0 14px}
+.sub{color:#737373;margin-top:6px;font-size:14px}
+.status{background:#141414;border:1px solid #262626;border-radius:8px;
+         padding:10px 16px;color:#d4d4d4;font-size:13px;min-width:230px}
+.clock{color:#f59e0b;font-variant-numeric:tabular-nums;font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;
+      background:#22c55e;margin-right:8px;animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}
+                  50%{opacity:.25;transform:scale(.7)}}
+.now{background:linear-gradient(90deg,#1a1405,#141414);border:1px solid #3f3108;
+      border-radius:12px;padding:18px 20px;display:flex;justify-content:space-between;
+      align-items:center;gap:20px;flex-wrap:wrap}
+.now .label{color:#a16207}
+.nowleft{flex:1 1 auto;min-width:0}
+.nowline{font-size:20px;font-weight:600;margin-top:8px;color:#fbbf24;
+          font-variant-numeric:tabular-nums}
+.phone{flex:0 0 auto;border-left:1px solid #3f3108;padding-left:20px;text-align:right}
+.phone .label{color:#a16207}
+.phoneurl{display:inline-block;margin-top:6px;font-family:Consolas,Menlo,monospace;
+           font-size:15px;color:#fbbf24;text-decoration:none;word-break:break-all}
+.phoneurl:hover{text-decoration:underline}
+.phonehint{color:#737373;font-size:11px;margin-top:6px;line-height:1.6}
+.setupbox{background:#101010;border:1px solid #262626;border-radius:12px;
+           margin-top:20px;overflow:hidden}
+.setuphead{display:flex;justify-content:space-between;align-items:baseline;
+            gap:14px;padding:12px 18px;background:#1a1a1a;
+            border-bottom:1px solid #262626;font-weight:600;font-size:15px}
+.setupgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));
+            gap:0 30px;padding:6px 18px 14px;min-width:0}
+.srow{display:flex;justify-content:space-between;gap:16px;padding:6px 0;
+       border-bottom:1px solid #171717;font-size:13px;min-width:0}
+.srow span{color:#737373;white-space:nowrap;flex:0 0 auto}
+.srow strong{color:#f5f5f5;font-weight:600;text-align:right;
+              font-variant-numeric:tabular-nums;flex:1 1 auto;min-width:0;
+              overflow-wrap:anywhere}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;
+          background:#22c55e;margin-left:6px;vertical-align:middle;
+          animation:pulse 1.1s infinite}
+.bar-outer{height:8px;background:#1a1a1a;border-radius:999px;overflow:hidden;margin-top:14px}
+.bar-inner{height:100%;width:62.5%;
+            background:linear-gradient(90deg,#f59e0b,#fbbf24);transition:width .4s}
+.prog-head{display:flex;justify-content:space-between;color:#a3a3a3;
+            font-size:14px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+       gap:16px;margin-top:26px}
+.card{background:#141414;border:1px solid #262626;border-radius:12px;padding:20px}
+.card.best{border-color:#f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,.25)}
+.label{color:#737373;font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+.big{font-size:24px;font-weight:600;margin:10px 0 12px}
+.row{display:flex;gap:18px;color:#d4d4d4;font-size:14px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;background:#141414;
+       border-radius:12px;overflow:hidden;border:1px solid #262626}
+th{text-align:left;padding:12px 16px;background:#1a1a1a;color:#737373;
+    font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+td{padding:11px 16px;border-top:1px solid #1f1f1f;font-size:14px}
+tr:hover td{background:#181818}
+tr.warn td{color:#fbbf24}
+tr.err td{color:#f87171}
+.note{color:#737373;font-size:13px;margin-top:16px}
+.logwrap{margin-top:34px;background:#101010;border:1px solid #262626;border-radius:12px;
+          overflow:hidden}
+.loghead{display:flex;justify-content:space-between;align-items:center;
+         padding:12px 18px;background:#1a1a1a;border-bottom:1px solid #262626}
+.logtitle{font-weight:600;font-size:15px}
+.logsub{color:#737373;font-size:12px}
+.logbody{max-height:340px;overflow:auto;padding:14px 18px;
+          font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.9}
+.logline{color:#d4d4d4;white-space:pre-wrap;word-break:break-word}
+.logbody::-webkit-scrollbar{width:10px}
+.logbody::-webkit-scrollbar-track{background:#101010}
+.logbody::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:6px}
+.hashbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:22px 0 26px}
+.hashwrap{background:radial-gradient(600px 200px at top left,rgba(245,158,11,.12),transparent),#141414;border:1px solid #2a2414;border-radius:12px;padding:18px 22px}
+.hlabel{color:#a16207;font-size:11px;text-transform:uppercase;letter-spacing:.12em}
+.hbig{display:flex;align-items:baseline;gap:10px;margin:10px 0 6px}
+.hnum{font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.hunit{color:#d4d4d4;font-size:18px}
+.hsub{color:#a3a3a3;font-size:13px}
+.herr{color:#fbbf24}
+.hexp{color:#f5f5f5}
+.avrow{display:flex;justify-content:space-between;padding:4px 0;color:#a3a3a3;font-size:13px}
+.avrow strong{color:#f5f5f5;font-variant-numeric:tabular-nums}
+.chartcard{background:#0b1219;border:1px solid #1a2632;border-radius:2px;padding:26.6px;
+           box-shadow:0 2px 1px -1px rgba(0,0,0,.2),0 1px 1px 0 rgba(0,0,0,.14),0 1px 3px 0 rgba(0,0,0,.12)}
+.chartrow{display:flex;flex-wrap:nowrap;justify-content:space-between;margin-bottom:12px;gap:8px}
+.chartdd{width:160px;font-size:13px;background:#0b1219;border:1px solid #1a2632;border-radius:4px;
+          padding:6px 10px;color:#fff;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.chartarrow{font-size:10px}
+.chartwrap{position:relative;width:100%;height:401px}
+@media (max-width:640px){
+  body{padding:14px}
+  h1{font-size:22px}
+  h2{font-size:16px;margin:22px 0 10px}
+  .hnum{font-size:34px}
+  .hbig{margin:4px 0 4px}
+  .status{min-width:0;width:100%}
+  .now{align-items:flex-start}
+  .phone{border-left:0;border-top:1px solid #3f3108;padding-left:0;padding-top:12px;
+          text-align:left;width:100%}
+  .phoneurl{font-size:14px}
+  .setuphead{flex-direction:column;align-items:flex-start;gap:2px}
+  .setupgrid{grid-template-columns:1fr;padding:6px 14px 12px}
+  .srow{font-size:12px}
+  .big{font-size:20px}
+  .grid{grid-template-columns:1fr}
+  .hashbar{grid-template-columns:1fr;margin:16px 0 18px}
+  table{display:block;overflow-x:auto;white-space:nowrap}
+  th,td{padding:9px 10px}
+  .logbody{max-height:210px;font-size:11px}
+}
+</style></head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <img src="logo.jpg" alt="Logo" width="64" height="64" style="width:64px;height:64px;display:block;border-radius:8px;">
+    <div>
+    <h1>Bitaxe Sweetspot &mdash; Live</h1>
+    <div class="sub">Gamma 601 / 602 &middot; BM1370</div>
+  </div>
+  <div class="status">
+    <span class="dot"></span>APPLIED 600 MHz @ 1250 mV<br>
+    <span class="clock" id="clk">17:43:26</span>
+  </div>
+</header>
+
+<section class="hashbar">
+      <div class="hashwrap">
+        <div class="hlabel">Live Hashrate</div>
+        <div class="hbig"><span class="hnum" id="lv-hash">1.43</span> <span class="hunit" id="lv-hunit">Th/s</span></div>
+        <div class="hsub">Error: <span class="herr" id="lv-err">2.10%</span> &nbsp; Expected: <span class="hexp" id="lv-exp">1.22 Th/s</span></div>
+      </div>
+      <div class="hashwrap">
+        <div class="hlabel">Averages</div>
+        <div class="avrow"><span>1m</span><strong id="lv-1m">1.53 Th/s</strong></div>
+        <div class="avrow"><span>10m</span><strong id="lv-10m">1.54 Th/s</strong></div>
+        <div class="avrow"><span>1h</span><strong id="lv-1h">1.54 Th/s</strong></div>
+      </div>
+      <div class="hashwrap">
+        <div class="hlabel">Now</div>
+        <div class="avrow"><span>Power</span><strong id="lv-power">25 W</strong></div>
+        <div class="avrow"><span>Temp</span><strong id="lv-temp">59 &deg;C</strong></div>
+        <div class="avrow"><span>VR</span><strong id="lv-vr">79 &deg;C</strong></div>
+      </div>
+    </section>
+
+<section class="hashbar" style="margin-top:0">
+  <div class="chartcard">
+    <div class="chartrow">
+      <div class="chartdd"><span>Hashrate (H/s)</span><span class="chartarrow">&#9662;</span></div>
+      <div class="chartdd"><span>Temperature (&deg;C)</span><span class="chartarrow">&#9662;</span></div>
+    </div>
+    <div class="chartwrap"><canvas id="hrchart"></canvas></div>
+  </div>
+</section>
+
+<div class="now">
+  <div class="nowleft">
+    <div class="label">Now</div>
+    <div class="nowline">Applied 600 MHz @ 1250 mV - left running</div>
+  </div>
+  <div class="phone">
+      <div class="label">Watch from your phone &middot; same Wi-Fi</div>
+      <a class="phoneurl" href="http://192.168.0.216:8080/">http://192.168.0.216:8080/</a>
+      <div class="phonehint">iPhone: Share &gt; Add to Home Screen<br>
+        Android: menu &gt; Add to Home screen</div>
+    </div>
+</div>
+
+<div class="prog-head"><span>Point 20 of 32</span><span>62.5%</span></div>
+<div class="bar-outer"><div class="bar-inner"></div></div>
+
+<section class="setupbox">
+  <div class="setuphead"><span>Run setup</span>
+    <span class="logsub">choices and readings taken before the sweep</span></div>
+  <div class="setupgrid"><div class="srow"><span>IP address</span><strong>192.168.0.247  (from command line)</strong></div><div class="srow"><span>Sweep length</span><strong>QUICK - about 1 hour (8 points, rough idea)</strong></div><div class="srow"><span>Priority</span><strong>Most EFFICIENT (lowest J/TH)</strong></div><div class="srow"><span>Device</span><strong>Gamma 601 / BM1370</strong></div><div class="srow"><span>Range</span><strong>550-900 MHz x 1150-1300 mV</strong></div><div class="srow"><span>Stage 1</span><strong>32 points</strong></div><div class="srow"><span>Stage 2</span><strong>10 MHz / 10 mV around the top 3 (+/-30 MHz / +/-30 mV), up to 147 points</strong></div><div class="srow"><span>Per point</span><strong>150s settle + 300s measure</strong></div><div class="srow"><span>Results dir</span><strong>D:\Bitaxe-Sweetspot-601\results\192.168.0.247_2026-10-31_15-04-33</strong></div><div class="srow"><span>Model</span><strong>Gamma (BM1370)</strong></div><div class="srow"><span>Board version</span><strong>601</strong></div><div class="srow"><span>Current freq</span><strong>550 MHz</strong></div><div class="srow"><span>Current voltage</span><strong>1150 mV (actual 1146 mV)</strong></div><div class="srow"><span>Current hash</span><strong>1.07 TH/s</strong></div><div class="srow"><span>Current power</span><strong>17.9 W</strong></div><div class="srow"><span>ASIC / VR temp</span><strong>48 C / 52 C</strong></div><div class="srow"><span>Max power cap</span><strong>40 W</strong></div><div class="srow"><span>HW error rate</span><strong>18.75 %</strong></div></div>
+</section>
+
+<div class="grid">
+  <div class="card best"><div class="label">Best so far &mdash; most efficient</div><div class="big">600 MHz / 1250 mV</div><div class="row"><span>1.22 TH/s</span><span>23 W</span><span>19.0 J/TH</span><span>54&deg;C</span></div></div>
+  <div class="card "><div class="label">Best so far &mdash; most hashrate</div><div class="big">700 MHz / 1250 mV</div><div class="row"><span>1.43 TH/s</span><span>28 W</span><span>19.3 J/TH</span><span>60&deg;C</span></div></div>
+  <div class="card "><div class="label">Best so far &mdash; balanced</div><div class="big">700 MHz / 1250 mV</div><div class="row"><span>1.43 TH/s</span><span>28 W</span><span>19.3 J/TH</span><span>60&deg;C</span></div></div>
+</div>
+
+<h2>Measured points (20)</h2>
+<table>
+<thead><tr><th>Freq MHz</th><th>Volt mV</th><th>TH/s</th><th>W</th>
+<th>J/TH</th><th>ASIC &deg;C</th><th>VR &deg;C</th><th>Err %</th><th>Status</th></tr></thead>
+<tbody><tr><td>750</td><td>1300</td><td>0.00</td><td>0</td><td>0.0</td><td>0</td><td>0</td><td>0.00</td><td>STOP</td></tr><tr class="err"><td>750</td><td>1150</td><td>401.09</td><td>24</td><td>0.1</td><td>55</td><td>69</td><td>99.77</td><td>ERR</td></tr><tr class="err"><td>600</td><td>1150</td><td>1.23</td><td>19</td><td>15.6</td><td>49</td><td>55</td><td>23.40</td><td>ERR</td></tr><tr class="err"><td>650</td><td>1150</td><td>1.33</td><td>21</td><td>15.6</td><td>52</td><td>60</td><td>24.73</td><td>ERR</td></tr><tr class="err"><td>550</td><td>1150</td><td>1.11</td><td>18</td><td>16.1</td><td>48</td><td>52</td><td>22.55</td><td>ERR</td></tr><tr class="err"><td>650</td><td>1200</td><td>1.36</td><td>23</td><td>16.9</td><td>54</td><td>64</td><td>8.16</td><td>ERR</td></tr><tr class="err"><td>600</td><td>1200</td><td>1.25</td><td>21</td><td>16.9</td><td>52</td><td>58</td><td>7.24</td><td>ERR</td></tr><tr class="err"><td>750</td><td>1200</td><td>1.52</td><td>26</td><td>17.4</td><td>58</td><td>73</td><td>9.36</td><td>ERR</td></tr><tr class="err"><td>700</td><td>1200</td><td>1.41</td><td>25</td><td>17.4</td><td>56</td><td>68</td><td>8.19</td><td>ERR</td></tr><tr class="err"><td>550</td><td>1200</td><td>1.11</td><td>20</td><td>17.6</td><td>50</td><td>55</td><td>7.34</td><td>ERR</td></tr><tr><td>600</td><td>1250</td><td>1.22</td><td>23</td><td>19.0</td><td>54</td><td>63</td><td>1.75</td><td>OK</td></tr><tr><td>550</td><td>1250</td><td>1.13</td><td>22</td><td>19.1</td><td>52</td><td>58</td><td>1.50</td><td>OK</td></tr><tr><td>700</td><td>1250</td><td>1.43</td><td>28</td><td>19.3</td><td>60</td><td>74</td><td>1.87</td><td>OK</td></tr><tr class="err"><td>750</td><td>1250</td><td>1.53</td><td>30</td><td>19.4</td><td>62</td><td>81</td><td>2.48</td><td>ERR</td></tr><tr><td>650</td><td>1250</td><td>1.30</td><td>26</td><td>19.6</td><td>58</td><td>69</td><td>1.89</td><td>OK</td></tr><tr><td>550</td><td>1300</td><td>1.14</td><td>24</td><td>20.7</td><td>55</td><td>62</td><td>0.52</td><td>OK</td></tr><tr><td>600</td><td>1300</td><td>1.24</td><td>26</td><td>20.9</td><td>58</td><td>68</td><td>0.32</td><td>OK</td></tr><tr><td>650</td><td>1300</td><td>1.34</td><td>28</td><td>21.1</td><td>61</td><td>76</td><td>0.37</td><td>OK</td></tr><tr class="err"><td>700</td><td>1150</td><td>1.07</td><td>23</td><td>21.3</td><td>54</td><td>65</td><td>10.97</td><td>ERR</td></tr><tr><td>700</td><td>1300</td><td>1.43</td><td>31</td><td>21.7</td><td>63</td><td>84</td><td>0.64</td><td>OK</td></tr></tbody>
+</table>
+
+
+<section class="logwrap">
+  <div class="loghead">
+    <div>
+      <div class="logtitle">Live Log</div>
+      <div class="logsub">live.log &middot; scrolling view</div>
+    </div>
+    <div class="logsub">auto-refreshes every 5 s</div>
+  </div>
+  <div class="logbody" id="logbody">
+    <div class="logline">[17:08:23] settling 20/150s  (62C, 30W)</div><div class="logline">[17:08:34] settling 30/150s  (62C, 30W)</div><div class="logline">[17:08:46] settling 40/150s  (62C, 30W)</div><div class="logline">[17:08:57] settling 50/150s  (62C, 31W)</div><div class="logline">[17:09:08] settling 60/150s  (63C, 31W)</div><div class="logline">[17:09:20] settling 70/150s  (63C, 31W)</div><div class="logline">[17:09:31] settling 80/150s  (63C, 31W)</div><div class="logline">[17:09:42] settling 90/150s  (63C, 31W)</div><div class="logline">[17:09:54] settling 100/150s  (63C, 31W)</div><div class="logline">[17:10:05] settling 110/150s  (63C, 31W)</div><div class="logline">[17:10:16] settling 120/150s  (63C, 31W)</div><div class="logline">[17:10:27] settling 130/150s  (63C, 31W)</div><div class="logline">[17:10:38] settling 140/150s  (63C, 31W)</div><div class="logline">[17:10:49] settling 150/150s  (63C, 31W)</div><div class="logline">[17:10:49] measuring...</div><div class="logline">[17:16:18] 1.43 TH/s | 31 W | 21.7 J/TH | 63C | OK</div><div class="logline">[17:16:18] applied 750 MHz @ 1150 mV, settling...</div><div class="logline">[17:16:29] settling 10/150s  (58C, 25W)</div><div class="logline">[17:16:40] settling 20/150s  (57C, 25W)</div><div class="logline">[17:16:52] settling 30/150s  (56C, 25W)</div><div class="logline">[17:17:03] settling 40/150s  (56C, 25W)</div><div class="logline">[17:17:14] settling 50/150s  (56C, 25W)</div><div class="logline">[17:17:25] settling 60/150s  (56C, 25W)</div><div class="logline">[17:17:37] settling 70/150s  (56C, 25W)</div><div class="logline">[17:17:48] settling 80/150s  (56C, 25W)</div><div class="logline">[17:17:59] settling 90/150s  (56C, 25W)</div><div class="logline">[17:18:11] settling 100/150s  (55C, 24W)</div><div class="logline">[17:18:22] settling 110/150s  (55C, 24W)</div><div class="logline">[17:18:33] settling 120/150s  (55C, 24W)</div><div class="logline">[17:18:44] settling 130/150s  (55C, 24W)</div><div class="logline">[17:18:55] settling 140/150s  (55C, 24W)</div><div class="logline">[17:19:07] settling 150/150s  (55C, 24W)</div><div class="logline">[17:19:07] measuring...</div><div class="logline">[17:24:33] 401.09 TH/s | 24 W | 0.1 J/TH | 55C | ERR</div><div class="logline">[17:24:33] applied 750 MHz @ 1200 mV, settling...</div><div class="logline">[17:24:45] settling 10/150s  (57C, 26W)</div><div class="logline">[17:24:56] settling 20/150s  (57C, 26W)</div><div class="logline">[17:25:07] settling 30/150s  (58C, 26W)</div><div class="logline">[17:25:18] settling 40/150s  (58C, 26W)</div><div class="logline">[17:25:30] settling 50/150s  (58C, 26W)</div><div class="logline">[17:25:41] settling 60/150s  (58C, 26W)</div><div class="logline">[17:25:52] settling 70/150s  (58C, 26W)</div><div class="logline">[17:26:04] settling 80/150s  (58C, 26W)</div><div class="logline">[17:26:15] settling 90/150s  (58C, 26W)</div><div class="logline">[17:26:26] settling 100/150s  (58C, 26W)</div><div class="logline">[17:26:37] settling 110/150s  (58C, 26W)</div><div class="logline">[17:26:49] settling 120/150s  (58C, 26W)</div><div class="logline">[17:27:00] settling 130/150s  (58C, 26W)</div><div class="logline">[17:27:11] settling 140/150s  (58C, 26W)</div><div class="logline">[17:27:22] settling 150/150s  (58C, 26W)</div><div class="logline">[17:27:22] measuring...</div><div class="logline">[17:32:48] 1.52 TH/s | 26 W | 17.4 J/TH | 58C | ERR</div><div class="logline">[17:32:48] applied 750 MHz @ 1250 mV, settling...</div><div class="logline">[17:33:00] settling 10/150s  (60C, 29W)</div><div class="logline">[17:33:11] settling 20/150s  (61C, 29W)</div><div class="logline">[17:33:22] settling 30/150s  (61C, 29W)</div><div class="logline">[17:33:34] settling 40/150s  (61C, 29W)</div><div class="logline">[17:33:45] settling 50/150s  (61C, 29W)</div><div class="logline">[17:33:56] settling 60/150s  (61C, 29W)</div><div class="logline">[17:34:07] settling 70/150s  (61C, 29W)</div><div class="logline">[17:34:19] settling 80/150s  (62C, 29W)</div><div class="logline">[17:34:30] settling 90/150s  (61C, 29W)</div><div class="logline">[17:34:41] settling 100/150s  (62C, 30W)</div><div class="logline">[17:34:52] settling 110/150s  (62C, 29W)</div><div class="logline">[17:35:04] settling 120/150s  (62C, 30W)</div><div class="logline">[17:35:15] settling 130/150s  (62C, 30W)</div><div class="logline">[17:35:26] settling 140/150s  (62C, 30W)</div><div class="logline">[17:35:37] settling 150/150s  (61C, 30W)</div><div class="logline">[17:35:37] measuring...</div><div class="logline">[17:41:03] 1.53 TH/s | 30 W | 19.4 J/TH | 62C | ERR</div><div class="logline">[17:41:03] applied 750 MHz @ 1300 mV, settling...</div><div class="logline">[17:41:15] settling 10/150s  (64C, 33W)</div><div class="logline">[17:41:26] settling 20/150s  (64C, 33W)</div><div class="logline">[17:41:37] settling 30/150s  (65C, 33W)</div><div class="logline">[17:41:48] SAFETY STOP: VR 87C &gt;= 87C</div><div class="logline">[17:41:48] stopped early: VR 87C &gt;= 87C</div><div class="logline">[17:41:49] restart sent, waiting 90s...</div><div class="logline">[17:43:19] auto-apply: 600 MHz @ 1250 mV (most efficient, 1.75% errors)</div><div class="logline">[17:43:20] APPLIED 600 MHz @ 1250 mV - left running</div><div class="logline">[17:43:26] miner now reports 600 MHz @ 1250 mV</div>
+  </div>
+</section>
+
+<section class="logwrap" style="margin-top:20px;">
+  <div class="loghead">
+    <div>
+      <div class="logtitle">Miner Logs <span class="livedot"></span></div>
+      <div class="logsub">straight from the miner &middot; /api/system/logs</div>
+    </div>
+    <div class="logsub" id="minerstamp">live &middot; 17:43:20</div>
+  </div>
+  <div class="logbody" id="minerlogbody">
+    <div class="logline" style="color:#4ade80">I (72873) stratum_v1_task: Stratum response time: 4.3 ms</div><div class="logline" style="color:#4ade80">I (73318) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 57/11, ver: 200B6000 Nonce B15EC372 diff 776.8 of 1024.</div><div class="logline" style="color:#4ade80">I (73371) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 105/9, ver: 200D2000 Nonce 7C551AD3 diff 802.9 of 1024.</div><div class="logline" style="color:#4ade80">I (74412) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 116/0, ver: 200E0000 Nonce F7ECC4E8 diff 375.8 of 1024.</div><div class="logline" style="color:#4ade80">I (75072) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 89/10, ver: 20154000 Nonce CD0ECEB3 diff 390.2 of 1024.</div><div class="logline" style="color:#4ade80">I (75105) stratum_api: tx: {&quot;id&quot;:27,&quot;method&quot;:&quot;mining.submit&quot;,&quot;params&quot;:[&quot;YOUR_WALLET_ADDRESS.bitaxeWorker&quot;,&quot;6adc89dc00004bed&quot;,&quot;0f00000000000000&quot;,&quot;6ae58df1&quot;,&quot;3f62aa1c&quot;,&quot;0000e000&quot;]}</div><div class="logline" style="color:#4ade80">I (75105) asic_result: Processing time: 2.8 ms</div><div class="logline" style="color:#4ade80">I (75106) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 14/7, ver: 2000E000 Nonce 3F62AA1C diff 3411.0 of 1024.</div><div class="logline" style="color:#4ade80">I (75113) stratum_api: rx: {&quot;result&quot;:true,&quot;error&quot;:null,&quot;id&quot;:27}</div><div class="logline" style="color:#4ade80">I (75113) stratum_api: Result success</div><div class="logline" style="color:#4ade80">I (75113) stratum_v1_task: message result accepted</div><div class="logline" style="color:#4ade80">I (75113) stratum_v1_task: Stratum response time: 7.9 ms</div><div class="logline" style="color:#4ade80">I (75366) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 31/10, ver: 200D4000 Nonce D2A5733E diff 495.0 of 1024.</div><div class="logline" style="color:#4ade80">I (76689) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 11/9, ver: 20052000 Nonce 2C311616 diff 319.3 of 1024.</div><div class="logline" style="color:#4ade80">I (76914) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 70/11, ver: 200F6000 Nonce E0FC3A8C diff 660.8 of 1024.</div><div class="logline" style="color:#4ade80">I (77318) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 126/12, ver: 20098000 Nonce E7E1D4FD diff 269.3 of 1024.</div><div class="logline" style="color:#4ade80">I (78476) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 73/9, ver: 20112000 Nonce BBC0B692 diff 666.4 of 1024.</div><div class="logline" style="color:#4ade80">I (79114) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 35/10, ver: 20014000 Nonce 425D5346 diff 497.5 of 1024.</div><div class="logline" style="color:#4ade80">I (79279) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 17/5, ver: 2006A000 Nonce E944B623 diff 298.5 of 1024.</div><div class="logline" style="color:#4ade80">I (79550) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 31/14, ver: 2013C000 Nonce 8BAAD73F diff 585.5 of 1024.</div><div class="logline" style="color:#4ade80">I (80445) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 27/8, ver: 200F0000 Nonce 7D05ED36 diff 912.2 of 1024.</div><div class="logline" style="color:#4ade80">I (80539) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 118/5, ver: 2012A000 Nonce B8BF13ED diff 861.1 of 1024.</div><div class="logline" style="color:#4ade80">I (81373) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 126/0, ver: 200A0000 Nonce 1B3968FD diff 427.8 of 1024.</div><div class="logline" style="color:#4ade80">I (81727) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 77/10, ver: 20054000 Nonce 217AC89A diff 373.0 of 1024.</div><div class="logline" style="color:#4ade80">I (82601) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 34/5, ver: 2014A000 Nonce E1A14845 diff 393.5 of 1024.</div><div class="logline" style="color:#4ade80">I (83634) stratum_api: tx: {&quot;id&quot;:28,&quot;method&quot;:&quot;mining.submit&quot;,&quot;params&quot;:[&quot;YOUR_WALLET_ADDRESS.bitaxeWorker&quot;,&quot;6adc89dc00004bed&quot;,&quot;1f00000000000000&quot;,&quot;6ae58df1&quot;,&quot;822f6290&quot;,&quot;00168000&quot;]}</div><div class="logline" style="color:#4ade80">I (83634) asic_result: Processing time: 2.6 ms</div><div class="logline" style="color:#4ade80">I (83635) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 72/4, ver: 20168000 Nonce 822F6290 diff 2282.7 of 1024.</div><div class="logline" style="color:#4ade80">I (83644) stratum_api: rx: {&quot;result&quot;:true,&quot;error&quot;:null,&quot;id&quot;:28}</div><div class="logline" style="color:#4ade80">I (83645) stratum_api: Result success</div><div class="logline" style="color:#4ade80">I (83645) stratum_v1_task: message result accepted</div><div class="logline" style="color:#4ade80">I (83645) stratum_v1_task: Stratum response time: 9.8 ms</div><div class="logline" style="color:#4ade80">I (83917) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 104/7, ver: 200CE000 Nonce 1BC69DD0 diff 546.7 of 1024.</div><div class="logline" style="color:#4ade80">I (85235) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 91/13, ver: 2005A000 Nonce B55B24B6 diff 715.6 of 1024.</div><div class="logline" style="color:#4ade80">I (85846) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 40/2, ver: 20084000 Nonce 9F380E51 diff 515.4 of 1024.</div><div class="logline" style="color:#4ade80">I (87136) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 102/12, ver: 20158000 Nonce 4063C1CD diff 754.1 of 1024.</div><div class="logline" style="color:#4ade80">I (87325) stratum_api: tx: {&quot;id&quot;:29,&quot;method&quot;:&quot;mining.submit&quot;,&quot;params&quot;:[&quot;YOUR_WALLET_ADDRESS.bitaxeWorker&quot;,&quot;6adc89dc00004bed&quot;,&quot;2700000000000000&quot;,&quot;6ae58df1&quot;,&quot;ddc7aba7&quot;,&quot;0006c000&quot;]}</div><div class="logline" style="color:#4ade80">I (87326) asic_result: Processing time: 2.7 ms</div><div class="logline" style="color:#4ade80">I (87326) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 83/6, ver: 2006C000 Nonce DDC7ABA7 diff 2643.9 of 1024.</div><div class="logline" style="color:#4ade80">I (87331) stratum_api: rx: {&quot;result&quot;:true,&quot;error&quot;:null,&quot;id&quot;:29}</div><div class="logline" style="color:#4ade80">I (87332) stratum_api: Result success</div><div class="logline" style="color:#4ade80">I (87332) stratum_v1_task: message result accepted</div><div class="logline" style="color:#4ade80">I (87332) stratum_v1_task: Stratum response time: 5.9 ms</div><div class="logline" style="color:#4ade80">I (87375) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 55/10, ver: 200B4000 Nonce 79ED036E diff 747.6 of 1024.</div><div class="logline" style="color:#4ade80">I (88068) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 60/2, ver: 20124000 Nonce C9658878 diff 310.1 of 1024.</div><div class="logline" style="color:#4ade80">I (88127) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 107/0, ver: 20140000 Nonce 95301ED7 diff 284.4 of 1024.</div><div class="logline" style="color:#4ade80">I (88394) stratum_api: tx: {&quot;id&quot;:30,&quot;method&quot;:&quot;mining.submit&quot;,&quot;params&quot;:[&quot;YOUR_WALLET_ADDRESS.bitaxeWorker&quot;,&quot;6adc89dc00004bed&quot;,&quot;2900000000000000&quot;,&quot;6ae58df1&quot;,&quot;8e87795e&quot;,&quot;000ac000&quot;]}</div><div class="logline" style="color:#4ade80">I (88394) asic_result: Processing time: 3.8 ms</div><div class="logline" style="color:#4ade80">I (88395) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 47/6, ver: 200AC000 Nonce 8E87795E diff 1481.1 of 1024.</div><div class="logline" style="color:#4ade80">I (88398) stratum_api: rx: {&quot;result&quot;:true,&quot;error&quot;:null,&quot;id&quot;:30}</div><div class="logline" style="color:#4ade80">I (88399) stratum_api: Result success</div><div class="logline" style="color:#4ade80">I (88400) stratum_v1_task: message result accepted</div><div class="logline" style="color:#4ade80">I (88400) stratum_v1_task: Stratum response time: 4.3 ms</div><div class="logline" style="color:#4ade80">I (89924) stratum_api: tx: {&quot;id&quot;:31,&quot;method&quot;:&quot;mining.submit&quot;,&quot;params&quot;:[&quot;YOUR_WALLET_ADDRESS.bitaxeWorker&quot;,&quot;6adc89dc00004bed&quot;,&quot;2c00000000000000&quot;,&quot;6ae58df1&quot;,&quot;e9e67b17&quot;,&quot;000a8000&quot;]}</div><div class="logline" style="color:#4ade80">I (89924) asic_result: Processing time: 2.9 ms</div><div class="logline" style="color:#4ade80">I (89925) asic_result: ID: 6adc89dc00004bed, ASIC nr: 0, Core: 11/4, ver: 200A8000 Nonce E9E67B17 diff 8232.1 of 1024.</div><div class="logline" style="color:#4ade80">I (89931) stratum_api: rx: {&quot;result&quot;:true,&quot;error&quot;:null,&quot;id&quot;:31}</div><div class="logline" style="color:#4ade80">I (89932) stratum_api: Result success</div><div class="logline" style="color:#4ade80">I (89933) stratum_v1_task: message result accepted</div><div class="logline" style="color:#4ade80">I (89934) stratum_v1_task: Stratum response time: 7.6 ms</div>
+  </div>
+</section>
+
+<script>
+// Clock update
+setInterval(function(){
+  var d = new Date();
+  var c = document.getElementById('clk');
+  if (c) c.textContent = d.toLocaleTimeString([], {hour12:false});
+}, 1000);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  var KEY = 'ss_hr_history_v2';
+  var UNITS = ['Hashrate (H/s)','Temperature (°C)','Voltage (V)','Power (W)','Current (A)','Fan Speed (RPM)','Percentage (%)','Wi-Fi RSSI (dBm)','Free Heap (Bytes)','Response Time (ms)','None'];
+  var mapMetric = {
+    'Hashrate (H/s)': 'hr',
+    'Temperature (°C)': 'temp',
+    'Voltage (V)': 'volt',
+    'Power (W)': 'power',
+    'Current (A)': 'current',
+    'Fan Speed (RPM)': 'fan',
+    'Percentage (%)': 'err',
+    'Wi-Fi RSSI (dBm)': 'rssi',
+    'Free Heap (Bytes)': 'heap',
+    'Response Time (ms)': 'resp',
+    'None': null
+  };
+  var hist = [];
+  try { hist = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { hist = []; }
+
+  function rawFromD(d) {
+    var r = (d && d.raw) ? d.raw : {};
+    return {
+      hr: (typeof r.hr === 'number') ? r.hr : (parseFloat(d && d.hash)||0)*1e12,
+      temp: (typeof r.temp === 'number') ? r.temp : (parseFloat((d && d.temp)||'')||0),
+      volt: (typeof r.volt === 'number') ? r.volt : 0,
+      power: (typeof r.power === 'number') ? r.power : (parseFloat((d && d.power)||'')||0),
+      current: (typeof r.current === 'number') ? r.current : 0,
+      fan: (typeof r.fan === 'number') ? r.fan : 0,
+      err: (typeof r.err === 'number') ? r.err : 0,
+      rssi: (typeof r.rssi === 'number') ? r.rssi : 0,
+      heap: (typeof r.heap === 'number') ? r.heap : 0,
+      resp: (typeof r.resp === 'number') ? r.resp : 0,
+    };
+  }
+
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return d.toLocaleTimeString([], {hour12:false});
+  }
+
+  var serverHr = 1.43;
+  var serverTemp = 58.9;
+  var serverPower = 24.9;
+  try { serverHr = parseFloat(serverHr); } catch (e) { serverHr = 0; }
+  try { serverTemp = parseFloat(serverTemp); } catch (e) { serverTemp = 0; }
+  try { serverPower = parseFloat(serverPower); } catch (e) { serverPower = 0; }
+  var last = hist.length ? hist[hist.length-1] : null;
+  var stale = !last || (Date.now() - (last.ts||0)) > 3000;
+  if (stale) {
+    var base = last || {};
+    hist.push({
+      hr: serverHr * 1e12,
+      temp: serverTemp,
+      volt: base.volt || 0,
+      power: serverPower || base.power || 0,
+      current: base.current || 0,
+      fan: base.fan || 0,
+      err: base.err || 0,
+      rssi: base.rssi || 0,
+      heap: base.heap || 0,
+      resp: base.resp || 0,
+      ts: Date.now()
+    });
+    if (hist.length > 60) hist = hist.slice(hist.length - 60);
+    try { localStorage.setItem(KEY, JSON.stringify(hist)); } catch (e) {}
+  }
+
+  var y1Unit = 'Hashrate (H/s)';
+  var y2Unit = 'Temperature (°C)';
+
+  function makeDropdown(parent, initial, onChange) {
+    var wrap = document.createElement('div');
+    wrap.className = 'chartdd';
+    var label = document.createElement('span');
+    label.textContent = initial;
+    var arrow = document.createElement('span');
+    arrow.className = 'chartarrow';
+    arrow.innerHTML = '&#9662;';
+    wrap.appendChild(label);
+    wrap.appendChild(arrow);
+    var panel = document.createElement('div');
+    panel.style.cssText = 'display:none;position:absolute;top:100%;left:0;right:0;background:#0b1219;border:1px solid #1a2632;border-radius:4px;margin-top:2px;max-height:240px;overflow:auto;z-index:10;';
+    UNITS.forEach(function(u){
+      var item = document.createElement('div');
+      item.style.cssText = 'padding:6px 10px;cursor:pointer;font-size:13px;color:#fff;';
+      item.textContent = u;
+      item.addEventListener('mouseenter', function(){ item.style.background='#1a2632'; });
+      item.addEventListener('mouseleave', function(){ item.style.background='transparent'; });
+      item.addEventListener('click', function(e){
+        e.stopPropagation();
+        label.textContent = u;
+        panel.style.display = 'none';
+        onChange(u);
+      });
+      panel.appendChild(item);
+    });
+    wrap.style.position = 'relative';
+    wrap.appendChild(panel);
+    wrap.addEventListener('click', function(e){
+      e.stopPropagation();
+      panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    });
+    document.addEventListener('click', function(){ panel.style.display = 'none'; });
+    parent.appendChild(wrap);
+    return { wrap: wrap, label: label };
+  }
+
+  var row = document.querySelector('.chartrow');
+  row.innerHTML = '';
+  var d1 = makeDropdown(row, y1Unit, function(u){ y1Unit = u; updateChart(); });
+  var d2 = makeDropdown(row, y2Unit, function(u){ y2Unit = u; updateChart(); });
+
+  function metricValues(key) {
+    if (!key) return null;
+    var m = mapMetric[key];
+    if (!m) return null;
+    return hist.map(function(x){ return x[m]; });
+  }
+
+  var ctx = document.getElementById('hrchart');
+  if (!ctx) return;
+  var chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: hist.map(function(x){return fmtTime(x.ts);}), datasets: [
+      { label: y1Unit, data: metricValues(y1Unit) || [], borderColor: '#1976D2', backgroundColor: 'rgba(25,118,210,0.15)', tension: 0.3, yAxisID: 'y1', pointRadius: 2, borderWidth: 2, hoverRadius: 5 },
+      { label: y2Unit, data: metricValues(y2Unit) || [], borderColor: '#ff7043', backgroundColor: 'rgba(255,112,67,0.1)', tension: 0.3, yAxisID: 'y2', pointRadius: 2, borderWidth: 2, hoverRadius: 5 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: true, mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { ticks: { color: 'rgba(255,255,255,0.6)', maxTicksLimit: 6, maxRotation: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y1: { position: 'left', title: { display: true, text: y1Unit, color: 'rgba(255,255,255,0.6)' }, ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y2: { position: 'right', title: { display: true, text: y2Unit, color: 'rgba(255,255,255,0.6)' }, ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { display: false } }
+      } }
+  });
+
+  function updateChart() {
+    chart.data.labels = hist.map(function(x){return fmtTime(x.ts);});
+    chart.data.datasets[0].data = metricValues(y1Unit) || [];
+    chart.data.datasets[1].data = metricValues(y2Unit) || [];
+    chart.data.datasets[0].label = y1Unit;
+    chart.data.datasets[1].label = y2Unit;
+    chart.options.scales.y1.title.text = y1Unit;
+    chart.options.scales.y2.title.text = y2Unit;
+    chart.update('none');
+  }
+
+  function pushPoint(d) {
+    var r = rawFromD(d);
+    hist.push({ hr: r.hr, temp: r.temp, volt: r.volt, power: r.power, current: r.current, fan: r.fan, err: r.err, rssi: r.rssi, heap: r.heap, resp: r.resp, ts: Date.now() });
+    if (hist.length > 60) hist = hist.slice(hist.length - 60);
+    try { localStorage.setItem(KEY, JSON.stringify(hist)); } catch (e) {}
+    updateChart();
+  }
+
+  setInterval(function() {
+    fetch('/live.json', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d) pushPoint(d); })
+      .catch(function () {});
+  }, 2000);
+})();
+</script></body></html>

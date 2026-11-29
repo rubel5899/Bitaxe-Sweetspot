@@ -1,0 +1,24 @@
+[01:09:43] report poller started
+[01:09:43] console minimised - watch the dashboard from now on
+[01:09:43] phone dashboard : http://192.168.0.216:8080/
+[01:09:44] opening dashboard in browser...
+[01:09:47] dashboard open: True
+[01:09:47] csv ready - starting sweep
+[01:09:47] applied 550 MHz @ 1150 mV, settling...
+[01:09:58] settling 10/150s  (53C, 17W)
+[01:10:10] settling 20/150s  (50C, 17W)
+[01:10:23] settling 30/150s  (49C, 17W)
+[01:10:35] settling 40/150s  (47C, 16W)
+[01:10:47] settling 50/150s  (46C, 16W)
+[01:10:59] settling 60/150s  (45C, 16W)
+[01:11:11] settling 70/150s  (45C, 16W)
+[01:11:23] settling 80/150s  (44C, 16W)
+[01:11:35] settling 90/150s  (44C, 16W)
+[01:11:47] settling 100/150s  (44C, 16W)
+[01:11:59] settling 110/150s  (44C, 16W)
+[01:12:11] settling 120/150s  (43C, 16W)
+[01:12:23] settling 130/150s  (43C, 16W)
+[01:12:35] settling 140/150s  (43C, 16W)
+[01:12:48] settling 150/150s  (43C, 16W)
+[01:12:48] measuring...
+[01:15:37] Restored original 920 MHz @ 1350 mV

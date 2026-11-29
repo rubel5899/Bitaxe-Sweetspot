@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# PyInstaller build output
+build/
+dist/
+*.spec.bak
+
+# Local run data
+crash_*.log
+live.log
+
+# Pipeline reports (not part of the release)
+FORK_REPORT.md
+SANITIZATION_REPORT.md

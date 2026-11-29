@@ -1,0 +1,40 @@
+======================================================================
+TOP 3 SWEET SPOTS
+======================================================================
+
+[1] MOST EFFICIENT (lowest J/TH)
+    Frequency : 600 MHz
+    Voltage   : 1250 mV
+    Hashrate  : 1.22 TH/s
+    Power     : 23 W
+    J/TH      : 19.0
+    ASIC temp : 54 C
+    VR temp   : 63 C
+    Errors    : 1.75 %
+
+[2] MOST HASHRATE (highest TH/s)
+    Frequency : 700 MHz
+    Voltage   : 1250 mV
+    Hashrate  : 1.43 TH/s
+    Power     : 28 W
+    J/TH      : 19.3
+    ASIC temp : 60 C
+    VR temp   : 74 C
+    Errors    : 1.87 %
+
+[3] RUNNER UP
+    Frequency : 550 MHz
+    Voltage   : 1250 mV
+    Hashrate  : 1.13 TH/s
+    Power     : 22 W
+    J/TH      : 19.1
+    ASIC temp : 52 C
+    VR temp   : 58 C
+    Errors    : 1.50 %
+
+AUTO-APPLY: the MOST EFFICIENT point above (no errors) is written
+to the miner at the end of the run and left running.
+
+======================================================================
+Valid points measured: 8
+
