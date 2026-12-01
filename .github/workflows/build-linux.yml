@@ -1,0 +1,31 @@
+name: Build Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'sweetspot_combined.py'
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+      - name: Build
+        run: pyinstaller --onefile --name bitaxe-sweetspot sweetspot_combined.py
+      - name: Verify build
+        run: |
+          ls -la dist/
+          test -f dist/bitaxe-sweetspot
+          file dist/bitaxe-sweetspot
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitaxe-sweetspot-linux
+          path: dist/bitaxe-sweetspot
