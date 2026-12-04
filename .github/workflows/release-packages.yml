@@ -243,8 +243,8 @@ jobs:
             --description "Bitaxe Sweet Spot Finder - tune Bitaxe miners for efficiency" \
             --url "https://github.com/rubel5899/Bitaxe-Sweetspot" \
             --license MIT --maintainer "RAVQORA / rubel5899" \
-            --prefix / -C dist/pkgroot . \
-            -p "dist/release/bitaxe-sweetspot_${V}_amd64.deb"
+            --prefix / -p "dist/release/bitaxe-sweetspot_${V}_amd64.deb" \
+            -C dist/pkgroot .
       - name: Attempt AppImage
         continue-on-error: true
         run: |
