@@ -1,0 +1,288 @@
+name: Build Release Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (e.g. 1.0.1)"
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  APP_NAME: Bitaxe-Sweetspot
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            V="${{ inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Version: $V"
+
+  build-windows:
+    needs: resolve-version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.resolve-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install PyInstaller
+        run: pip install pyinstaller==6.22.3
+      - name: Build portable EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist/portable | Out-Null
+          python -m PyInstaller --noconfirm --clean --onefile --console `
+            --name Bitaxe-Sweetspot `
+            --icon logo.ico `
+            --add-data "config.json;." `
+            --add-data "icon-192.png;." `
+            --add-data "icon-512.png;." `
+            --add-data "logo.jpg;." `
+            --add-data "logo.ico;." `
+            --add-data "royal_R_3d_loop.gif;." `
+            sweetspot_combined.py
+          Copy-Item dist/Bitaxe-Sweetspot.exe dist/portable/Bitaxe-Sweetspot.exe
+      - name: Smoke test portable EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = & dist/portable/Bitaxe-Sweetspot.exe --help 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "Smoke test failed: $out" }
+          if ($out -notmatch '--ip') { throw "Expected --ip in help output" }
+          Write-Host "Smoke test passed"
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC not found at $iscc" }
+          (Get-Content scripts/packaging/Bitaxe-Sweetspot.iss -Raw).Replace('#define AppVersion "1.0.1"', "#define AppVersion `"$env:VERSION`"") | Set-Content scripts/packaging/Bitaxe-Sweetspot.iss -Encoding UTF8
+          & $iscc scripts/packaging/Bitaxe-Sweetspot.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed" }
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = $env:VERSION
+          $stage = "dist/stage/Bitaxe-Sweetspot-$v-windows-x64-portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item dist/portable/Bitaxe-Sweetspot.exe $stage/
+          Copy-Item README.md,LICENSE,config.json $stage/
+          Compress-Archive -Path $stage -DestinationPath "dist/Bitaxe-Sweetspot-$v-windows-x64-portable.zip" -Force
+      - name: Collect Windows artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = $env:VERSION
+          New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+          Copy-Item dist/portable/Bitaxe-Sweetspot.exe "dist/release/Bitaxe-Sweetspot-$v-windows-x64-portable.exe"
+          Copy-Item "dist/Bitaxe-Sweetspot-$v-windows-x64-portable.zip" dist/release/
+          Copy-Item dist/installer/Bitaxe-Sweetspot-$v-windows-x64-installer.exe dist/release/
+      - name: Generate checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = $env:VERSION
+          $files = Get-ChildItem dist/release -File
+          $lines = foreach ($f in $files) { "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" }
+          $lines | Set-Content "dist/release/Bitaxe-Sweetspot-$v-windows-x64-sha256.txt" -Encoding UTF8
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitaxe-windows-${{ env.VERSION }}
+          path: dist/release/*
+
+  build-macos:
+    needs: resolve-version
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.resolve-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install PyInstaller
+        run: pip install pyinstaller==6.22.3
+      - name: Build macOS app
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m PyInstaller --noconfirm --clean --windowed --name Bitaxe-Sweetspot \
+            --icon logo.ico \
+            --add-data "config.json:." \
+            --add-data "icon-192.png:." \
+            --add-data "icon-512.png:." \
+            --add-data "logo.jpg:." \
+            --add-data "logo.ico:." \
+            --add-data "royal_R_3d_loop.gif:." \
+            sweetspot_combined.py
+          python -m PyInstaller --noconfirm --clean --onefile --console --name Bitaxe-Sweetspot-cli \
+            --icon logo.ico \
+            --add-data "config.json:." \
+            --add-data "icon-192.png:." \
+            --add-data "icon-512.png:." \
+            --add-data "logo.jpg:." \
+            --add-data "logo.ico:." \
+            --add-data "royal_R_3d_loop.gif:." \
+            sweetspot_combined.py
+      - name: Smoke test CLI binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(dist/Bitaxe-Sweetspot-cli --help 2>&1)"
+          echo "$out" | grep -q -- "--ip"
+          echo "Smoke test passed"
+      - name: Package macOS unsigned DMG and ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="$VERSION"
+          mkdir -p dist/release dist/dmgroot
+          ditto -c -k --sequesterRsrc --keepParent dist/Bitaxe-Sweetspot.app "dist/release/Bitaxe-Sweetspot-$V-macos-unsigned.app.zip"
+          cp -R dist/Bitaxe-Sweetspot.app dist/dmgroot/
+          ln -s /Applications dist/dmgroot/Applications
+          cat > dist/dmgroot/UNSIGNED-GATEKEEPER-README.txt <<'TXT'
+          This macOS package is UNSIGNED and NOT notarized.
+          Apple Gatekeeper may warn or block it.
+          Paid Apple Developer signing and notarization are required for frictionless public Mac distribution.
+          To open: right-click the app > Open > Open, or use System Settings > Privacy & Security after first attempt.
+          TXT
+          hdiutil create -volname "Bitaxe Sweetspot" -srcfolder dist/dmgroot -ov -format UDZO "dist/release/Bitaxe-Sweetspot-$V-macos-unsigned.dmg"
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="$VERSION"
+          cd dist/release
+          OUT="Bitaxe-Sweetspot-$V-macos-sha256.txt"
+          shasum -a 256 $(ls -1 | grep -v "^${OUT}$") > "../${OUT}.tmp"
+          mv "../${OUT}.tmp" "$OUT"
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitaxe-macos-${{ env.VERSION }}
+          path: dist/release/*
+
+  build-linux:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.resolve-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ruby ruby-dev rubygems build-essential rpm
+          sudo gem install --no-document fpm
+          pip install pyinstaller==6.22.3
+      - name: Build Linux onefile
+        run: |
+          set -euo pipefail
+          python -m PyInstaller --noconfirm --clean --onefile --console --name bitaxe-sweetspot \
+            --add-data "config.json:." \
+            --add-data "icon-192.png:." \
+            --add-data "icon-512.png:." \
+            --add-data "logo.jpg:." \
+            --add-data "logo.ico:." \
+            --add-data "royal_R_3d_loop.gif:." \
+            sweetspot_combined.py
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          out="$(dist/bitaxe-sweetspot --help 2>&1)"
+          echo "$out" | grep -q -- "--ip"
+      - name: Package Linux tar.gz and DEB
+        run: |
+          set -euo pipefail
+          V="$VERSION"
+          mkdir -p dist/release dist/pkgroot/opt/bitaxe-sweetspot dist/pkgroot/usr/bin dist/pkgroot/usr/share/applications dist/pkgroot/usr/share/icons/hicolor/512x512/apps
+          cp dist/bitaxe-sweetspot dist/pkgroot/opt/bitaxe-sweetspot/Bitaxe-Sweetspot
+          chmod +x dist/pkgroot/opt/bitaxe-sweetspot/Bitaxe-Sweetspot
+          ln -s /opt/bitaxe-sweetspot/Bitaxe-Sweetspot dist/pkgroot/usr/bin/bitaxe-sweetspot
+          cp icon-512.png dist/pkgroot/usr/share/icons/hicolor/512x512/apps/bitaxe-sweetspot.png
+          cat > dist/pkgroot/usr/share/applications/bitaxe-sweetspot.desktop <<'DESK'
+          [Desktop Entry]
+          Type=Application
+          Name=Bitaxe Sweet Spot Finder
+          Exec=/opt/bitaxe-sweetspot/Bitaxe-Sweetspot
+          Icon=bitaxe-sweetspot
+          Terminal=true
+          Categories=Utility;Network;
+          DESK
+          tar -C dist -czf "dist/release/Bitaxe-Sweetspot-$V-linux-x64.tar.gz" bitaxe-sweetspot
+          fpm -s dir -t deb -n bitaxe-sweetspot -v "$V" --architecture amd64 \
+            --description "Bitaxe Sweet Spot Finder - tune Bitaxe miners for efficiency" \
+            --url "https://github.com/rubel5899/Bitaxe-Sweetspot" \
+            --license MIT --maintainer "RAVQORA / rubel5899" \
+            --prefix / -C dist/pkgroot . \
+            -p "dist/release/bitaxe-sweetspot_${V}_amd64.deb"
+      - name: Attempt AppImage
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          V="$VERSION"
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/512x512/apps
+          cp dist/bitaxe-sweetspot AppDir/usr/bin/bitaxe-sweetspot
+          chmod +x AppDir/usr/bin/bitaxe-sweetspot
+          cp icon-512.png AppDir/usr/share/icons/hicolor/512x512/apps/bitaxe-sweetspot.png
+          cp icon-512.png AppDir/bitaxe-sweetspot.png
+          cat > AppDir/AppRun <<'AR'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/bitaxe-sweetspot" "$@"
+          AR
+          chmod +x AppDir/AppRun
+          cat > AppDir/bitaxe-sweetspot.desktop <<'DESK'
+          [Desktop Entry]
+          Type=Application
+          Name=Bitaxe Sweet Spot Finder
+          Exec=bitaxe-sweetspot
+          Icon=bitaxe-sweetspot
+          Terminal=true
+          Categories=Utility;Network;
+          DESK
+          curl -L -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool AppDir "dist/release/Bitaxe-Sweetspot-$V-linux-x64.AppImage" || echo "AppImage build failed"
+      - name: Generate checksums
+        run: |
+          set -euo pipefail
+          V="$VERSION"
+          cd dist/release
+          OUT="Bitaxe-Sweetspot-$V-linux-x64-sha256.txt"
+          sha256sum $(ls -1 | grep -v "^${OUT}$") > "../${OUT}.tmp"
+          mv "../${OUT}.tmp" "$OUT"
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bitaxe-linux-${{ env.VERSION }}
+          path: dist/release/*
